@@ -150,6 +150,14 @@ data/                  tma.sqlite + cache des embeddings (créés au lancement)
    d'action ; à défaut, une hypothèse réglable (40 h) s'applique et est signalée comme telle.
 7. **Nouveau ticket** : ressemblance (cosinus) avec le centre de chaque groupe, seuil 0,6.
 
+### Tableau de bord : des chiffres constatés
+
+Le haut du tableau de bord n'affiche que des chiffres vérifiables, chacun marqué « Jira » ou
+« calculé » : volume de la semaine comparé à la médiane des 8 semaines précédentes, charge
+restante (temps restant Jira des tickets en cours), part des tickets récurrents, et nouveaux
+sujets (tickets de la semaine sans problème connu). Le gain et le ROI, qui reposent sur des
+hypothèses, sont présentés à part, dans la page « Gain estimé ».
+
 ### Nom et description des problèmes
 
 - **Sans LLM** : le nom est le titre de ticket le plus représentatif ; la description est
