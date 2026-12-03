@@ -29,6 +29,20 @@ async def cycle_de_vie(application):
 app = FastAPI(title="Copilote RUN", lifespan=cycle_de_vie)
 
 
+@app.middleware("http")
+async def toujours_a_jour(requete, appel_suivant):
+    """Demande au navigateur de revérifier la page et ses fichiers à chaque chargement.
+
+    Sans cela, le navigateur garde une ancienne copie de style.css ou des fichiers .js, et
+    une modification de l'interface n'apparaît pas après un simple rechargement. Le fichier
+    n'est retéléchargé que s'il a changé (le serveur répond « 304 » sinon).
+    """
+    reponse = await appel_suivant(requete)
+    if requete.url.path == "/" or requete.url.path.startswith("/static/"):
+        reponse.headers["Cache-Control"] = "no-cache"
+    return reponse
+
+
 # ------------------------------------------------------------------ formes des demandes
 class DemandeAnalyse(BaseModel):
     recharger_source: bool = True
@@ -48,6 +62,7 @@ class Reglages(BaseModel):
     taux_pessimiste: Optional[float] = Field(None, ge=0, le=1)
     taux_median: Optional[float] = Field(None, ge=0, le=1)
     taux_optimiste: Optional[float] = Field(None, ge=0, le=1)
+    effort_correction_defaut: Optional[float] = Field(None, gt=0, le=10000)
     nommage_llm: Optional[bool] = None
 
 
@@ -59,6 +74,7 @@ class NouveauPlan(BaseModel):
     probleme_id: int
     titre: str = Field(min_length=3, max_length=200)
     actions: list[str] = Field(min_length=1, max_length=8)
+    effort_h: Optional[float] = Field(None, gt=0, le=10000)     # effort de la correction de fond
 
 
 class ModificationPlan(BaseModel):
@@ -66,6 +82,7 @@ class ModificationPlan(BaseModel):
     titre: Optional[str] = Field(None, min_length=3, max_length=200)
     actions: Optional[list[str]] = Field(None, min_length=1, max_length=8)
     commentaire: Optional[str] = Field(None, max_length=1000)
+    effort_h: Optional[float] = Field(None, gt=0, le=10000)     # effort de la correction de fond
 
 
 class Message(BaseModel):
@@ -180,10 +197,11 @@ def liste_plans():
 @app.post("/api/plans")
 def creer_plan(demande: NouveauPlan):
     """Plan écrit à la main par l'équipe. Il naît « proposé », comme ceux du copilote."""
-    plan, _ = lectures.preparer_plan(demande.probleme_id, demande.titre, demande.actions, [], "equipe")
+    plan, _ = lectures.preparer_plan(demande.probleme_id, demande.titre, demande.actions, [], "equipe",
+                                     effort_h=demande.effort_h)
     if plan is None:
         raise HTTPException(404, "Problème introuvable.")
-    return db.creer_plan(plan)
+    return lectures.plan(db.creer_plan(plan)["id"])
 
 
 @app.patch("/api/plans/{identifiant}")
@@ -194,7 +212,8 @@ def modifier_plan(identifiant: int, demande: ModificationPlan):
         raise HTTPException(404, "Plan introuvable.")
     if demande.statut is not None and demande.statut not in db.STATUTS_PLAN:
         raise HTTPException(422, f"Statut inconnu. Valeurs possibles : {', '.join(db.STATUTS_PLAN)}.")
-    return db.modifier_plan(identifiant, demande.model_dump())
+    db.modifier_plan(identifiant, demande.model_dump())
+    return lectures.plan(identifiant)
 
 
 # ------------------------------------------------------------------ copilote -----------

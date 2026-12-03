@@ -1,25 +1,40 @@
 // Page « Tableau de bord » : indicateurs, alerte de pic, problèmes les plus coûteux,
 // volume hebdomadaire, derniers tickets et panneau du copilote.
-import { api, esc, nb, cle, cles, tendance, jauge, etiquettePlan, etiquetteStatut, graphique, optionsGraphique, ATTENTE } from "../outils.js";
+import { api, esc, nb, cle, cles, tendance, jauge, etiquettePlan, etiquetteStatut, graphique, optionsGraphique, ATTENTE, COULEURS } from "../outils.js";
 import { monterChat } from "../chat.js";
 
-/** Les 4 cartes d'indicateurs du haut de page. */
+/** Les 4 cartes d'indicateurs du haut de page : uniquement des chiffres CONSTATÉS.
+ *  Le gain et le ROI, qui reposent sur des hypothèses, restent dans la page « Gain estimé ». */
 function indicateurs(d) {
-  const i = d.indicateurs;
+  const i = d.indicateurs, s = i.semaine, ref = d.periode.semaine_ref;
+  const origine = texte => `<span class="origine">${texte}</span>`;
+  const ecart = s.ecart_pct == null ? "pas assez d'historique pour comparer"
+    : `${s.ecart_pct > 0 ? "+" : ""}${nb(s.ecart_pct)} % par rapport à l'habituel (${nb(s.habituel, 1)} / sem.)`;
+  const classeEcart = s.ecart_pct != null && s.ecart_pct >= 30 ? "orange" : "";
+  const principal = s.probleme_principal
+    ? `<a href="#/problemes/${s.probleme_principal.id}">${esc(s.probleme_principal.nom)}</a>
+       (${nb(s.probleme_principal.heures, 1)} h, ${nb(s.probleme_principal.tickets)} ticket(s))`
+    : "aucun problème connu cette semaine";
   return `
     <div class="grille g4">
-      <div class="carte indicateur"><p class="discret">Tickets récurrents</p>
-        <p class="valeur">${nb(i.part_tickets_recurrents)} %</p>
+      <div class="carte indicateur"><p class="discret">Volume de la semaine ${origine("Jira")}</p>
+        <p class="valeur">${nb(s.volume)}<small> tickets</small></p>
+        <p class="petit ${classeEcart || "discret"}">${s.partielle ? "semaine en cours · " : ""}${ecart}</p></div>
+      <div class="carte indicateur"><p class="discret">Charge restante ${origine("Jira")}</p>
+        <p class="valeur">${nb(s.restant_total, 1)}<small> h</small></p>
+        <p class="discret petit">temps restant estimé sur ${nb(s.tickets_en_cours)} ticket(s) en cours</p></div>
+      <div class="carte indicateur"><p class="discret">Tickets récurrents ${origine("calculé")}</p>
+        <p class="valeur">${nb(i.part_tickets_recurrents)}<small> %</small></p>
         <p class="discret petit">des tickets relèvent de ${i.nb_problemes} problème(s) connu(s)${i.nb_a_verifier ? ` · ${i.nb_a_verifier} groupe(s) à vérifier` : ""}</p></div>
-      <div class="carte indicateur"><p class="discret">Temps consommé par les récurrences</p>
-        <p class="valeur">${nb(i.heures_recurrences)} h</p>
-        <p class="discret petit">soit ${nb(i.part_heures)} % des ${nb(d.periode.heures_total)} h de la période</p></div>
-      <div class="carte indicateur"><p class="discret">Gain annuel estimé</p>
-        <p class="valeur">${nb(i.gain.median)} h</p>
-        <p class="discret petit">fourchette ${nb(i.gain.pessimiste)} – ${nb(i.gain.optimiste)} h selon scénario</p></div>
-      <div class="carte indicateur"><p class="discret">Plans d'action</p>
-        <p class="valeur">${i.plans.propose} <small>à valider</small></p>
-        <p class="petit"><span class="vert fort">${i.plans.valide} validé(s)</span> <span class="discret">· ${i.plans.rejete} rejeté(s)</span></p></div>
+      <div class="carte indicateur"><p class="discret">Nouveaux sujets ${origine("calculé")}</p>
+        <p class="valeur ${s.nouveaux_sujets ? "orange" : ""}">${nb(s.nouveaux_sujets)}</p>
+        <p class="discret petit">ticket(s) de S${ref.numero} sans problème connu · <a href="#/nouveaux">voir</a></p></div>
+    </div>
+    <div class="carte ligne-semaine">
+      <span><strong>${nb(s.heures, 1)} h</strong> consignées en S${ref.numero}, dont ${nb(s.part_heures_recurrentes)} % sur des problèmes récurrents</span>
+      <span>Problème n° 1 de la semaine : ${principal}</span>
+      <span>Plans : <strong>${i.plans.propose}</strong> à valider · ${i.plans.valide} validé(s)</span>
+      <a href="#/gain">Gain et ROI estimés →</a>
     </div>`;
 }
 
@@ -50,12 +65,12 @@ function tableauProblemes(d) {
       <td class="droite chiffres">${nb(p.tickets)}</td>
       <td>${tendance(p.serie, p.pics.map(s => s - premiere))}</td>
       <td class="droite chiffres">${nb(p.heures_total)} h</td>
-      <td class="droite chiffres">${nb(p.gain.median)} h</td>
+      <td class="droite chiffres">${nb(p.restant_total || 0, 1)} h</td>
       <td>${etiquettePlan(p.plan)}</td>
     </tr>`).join("");
   return `<div class="defilant"><table>
     <thead><tr><th>Problème</th><th class="droite">Tickets</th><th>Tendance</th><th class="droite">Heures</th>
-      <th class="droite">Gain / an</th><th>Plan</th></tr></thead><tbody>${lignes}</tbody></table></div>`;
+      <th class="droite" title="Temps restant estimé dans Jira sur les tickets en cours">Restant</th><th>Plan</th></tr></thead><tbody>${lignes}</tbody></table></div>`;
 }
 
 /** Un ticket récent avec son verdict « problème connu » ou « nouveau problème ». */
@@ -77,11 +92,11 @@ export function ticketEntrant(t) {
 
 /** Le graphique du volume hebdomadaire : barres = tous les tickets, courbe = groupe suivi. */
 function dessinerVolume(canvas, h) {
-  const couleurs = h.numeros.map(n => h.pics.includes(n) ? "#f4b8a0" : "#bfe3da");
+  const couleurs = h.numeros.map(n => h.pics.includes(n) ? COULEURS.alertePale : COULEURS.accentPale);
   const series = [{ type: "bar", label: "tous tickets", data: h.total, backgroundColor: couleurs, borderRadius: 3, order: 2 }];
   if (h.suivi) {
-    series.push({ type: "line", label: h.suivi.nom, data: h.suivi.serie, borderColor: "#c2410c",
-                  backgroundColor: "#c2410c", borderWidth: 2, pointRadius: 2.5, tension: .25, order: 1 });
+    series.push({ type: "line", label: h.suivi.nom, data: h.suivi.serie, borderColor: COULEURS.alerte,
+                  backgroundColor: COULEURS.alerte, borderWidth: 2, pointRadius: 2.5, tension: .25, order: 1 });
   }
   graphique(canvas, { data: { labels: h.etiquettes, datasets: series }, options: optionsGraphique });
 }

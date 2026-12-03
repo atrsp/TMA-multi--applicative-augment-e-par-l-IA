@@ -2,6 +2,16 @@
 // Petites fonctions utilisées par toutes les pages.
 // =====================================================================================
 
+/** Couleurs des graphiques, lues dans :root (style.css) pour suivre la palette. */
+const css = nom => getComputedStyle(document.documentElement).getPropertyValue(nom).trim();
+export const COULEURS = {
+  accent: css("--accent"),       // valeurs mises en avant
+  accentMoyen: "#818cf8",
+  accentPale: "#c7d2fe",         // barres ordinaires
+  alerte: css("--alerte"),       // pics
+  alertePale: "#fecdd3",
+};
+
 /** Appelle l'API et renvoie la réponse décodée. En cas d'erreur, lève une Error lisible. */
 export async function api(chemin, methode = "GET", corps = null) {
   const options = { method: methode, headers: {} };
@@ -71,9 +81,9 @@ export function tendance(serie, indicesPics = []) {
   const x = i => (i / (serie.length - 1)) * (largeur - 6) + 3;
   const y = v => hauteur - 3 - (v / max) * (hauteur - 6);
   const points = serie.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  const couleur = indicesPics.length ? "#c2410c" : "#0f766e";
+  const couleur = indicesPics.length ? COULEURS.alerte : COULEURS.accent;
   const marques = indicesPics.map(i =>
-    `<circle cx="${x(i).toFixed(1)}" cy="${y(serie[i]).toFixed(1)}" r="2.6" fill="#c2410c"/>`).join("");
+    `<circle cx="${x(i).toFixed(1)}" cy="${y(serie[i]).toFixed(1)}" r="2.6" fill="${COULEURS.alerte}"/>`).join("");
   return `<svg width="${largeur}" height="${hauteur}" role="img" aria-label="tendance hebdomadaire">
             <polyline points="${points}" fill="none" stroke="${couleur}" stroke-width="1.6"/>${marques}</svg>`;
 }
@@ -84,6 +94,19 @@ export function jauge(score, seuil) {
   return `<div class="jauge"><div class="barre"><i class="${score < seuil ? "faible" : ""}" style="width:${pct}%"></i>
             <b style="left:${seuil * 100}%" title="seuil ${nb(seuil, 2)}"></b></div>
             <strong class="chiffres">${nb(score, 2)}</strong></div>`;
+}
+
+/** Le ROI d'une correction de fond, en texte court : « ×5,2 / an · remboursé en 10 sem. ». */
+export function texteRoi(r) {
+  if (!r) return "—";
+  const retour = r.retour_semaines == null ? "" : ` · remboursé en ${nb(r.retour_semaines, 1)} sem.`;
+  return `×${nb(r.ratio, 1)} / an${retour}`;
+}
+
+/** D'où vient l'effort : saisi sur le plan, ou hypothèse par défaut des réglages. */
+export function origineEffort(r) {
+  if (!r) return "";
+  return r.effort_origine === "plan" ? "estimé par l'équipe" : "hypothèse par défaut, à ajuster";
 }
 
 /** Dessine un graphique Chart.js dans un <canvas>. Renvoie null si Chart.js n'a pas pu être chargé. */

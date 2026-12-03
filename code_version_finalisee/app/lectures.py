@@ -6,7 +6,7 @@ exactement les mêmes.
 """
 from . import db, service
 from .config import llm_configure
-from .moteur import pipeline, semaines, synthese
+from .moteur import pipeline, recurrences, semaines, synthese
 
 
 # ------------------------------------------------------------------ petites aides ------
@@ -52,6 +52,36 @@ def statut_plan_par_groupe():
     return statuts
 
 
+def effort_par_groupe():
+    """Pour chaque groupe : l'effort de correction saisi sur son plan le plus récent (s'il y en a)."""
+    plans = db.lire_plans()                       # du plus récent au plus ancien
+    liens = groupe_de_chaque_plan(plans)
+    efforts = {}
+    for plan in plans:
+        groupe = liens.get(plan["id"])
+        if groupe is not None and groupe not in efforts and plan.get("effort_h"):
+            efforts[groupe] = plan["effort_h"]
+    return efforts
+
+
+def rentabilite(g, m, effort_saisi=None):
+    """ROI de la correction de fond d'un groupe récurrent (None s'il n'a pas de gain).
+
+    L'effort vient du plan d'action quand l'équipe l'a saisi ; sinon de la valeur par défaut
+    des réglages, présentée comme une hypothèse à ajuster.
+    """
+    if not g or g.get("gain") is None:
+        return None
+    reglages = {**pipeline.REGLAGES_PAR_DEFAUT, **m["reglages"]}
+    effort = effort_saisi or reglages["effort_correction_defaut"]
+    heures_semaine = g.get("heures_par_semaine") or g["heures_total"] / max(m["nb_semaines"], 1)
+    calcul = recurrences.roi(g["gain"]["median"], effort, heures_semaine, reglages["taux_median"])
+    if calcul is None:
+        return None
+    return {**calcul, "effort_h": effort, "effort_origine": "plan" if effort_saisi else "defaut",
+            "gain_median_h": g["gain"]["median"]}
+
+
 def resume_groupe(g, pics, statuts_plan):
     """La ligne d'un groupe dans les tableaux (sans la longue description)."""
     return {"id": g["id"], "nom": g["nom"], "statut": g["statut"], "origine_nom": g["origine_nom"],
@@ -59,6 +89,7 @@ def resume_groupe(g, pics, statuts_plan):
             "semaines_actives": g["semaines_actives"], "heures_total": g["heures_total"],
             "heures_moy": g["heures_moy"], "par_semaine": g["par_semaine"], "serie": g["serie"],
             "gain": g["gain"], "mots_cles": g["mots_cles"],
+            "restant_total": g.get("restant_total", 0), "tickets_en_cours": g.get("tickets_en_cours", 0),
             "cohesion": g["cohesion"], "motif_verification": g["motif_verification"],
             "pics": [p["semaine"] for p in pics if p["groupe"] == g["id"]],
             "plan": statuts_plan.get(g["id"])}
@@ -98,6 +129,59 @@ def etat():
 
 
 # ------------------------------------------------------------------ tableau de bord ----
+def semaine_en_chiffres(m, groupes_par_id):
+    """Les chiffres CONSTATÉS de la semaine de référence, vérifiables dans Jira.
+
+    Aucune hypothèse ici (pas de gain ni de ROI) : volume, heures consignées, charge restante,
+    nouveaux sujets et problème le plus consommateur.
+    """
+    numero = m["semaine_ref"]["numero"]
+    serie = m["serie_totale"]
+    volume = serie[-1] if serie else 0
+    # Niveau habituel : médiane des (au plus) 8 semaines précédentes, comme pour les pics.
+    passe = sorted(serie[-9:-1])
+    if passe:
+        milieu = len(passe) // 2
+        habituel = passe[milieu] if len(passe) % 2 else (passe[milieu - 1] + passe[milieu]) / 2
+    else:
+        habituel = None
+    ecart = round(100 * (volume - habituel) / habituel) if habituel else None
+
+    de_la_semaine = db.tickets_analyses("WHERE a.semaine = ?", (numero,))
+    seuil = m["reglages"]["seuil_nouveaute"]
+    heures_semaine = sum(t["heures"] or 0 for t in de_la_semaine)
+    heures_rec = sum(t["heures"] or 0 for t in de_la_semaine
+                     if groupes_par_id.get(t["groupe"], {}).get("statut") == "recurrent")
+    nouveaux = [t for t in de_la_semaine
+                if not verdict_lisible(t["meilleur_groupe"], t["score"], seuil, groupes_par_id)["connu"]]
+
+    # Problème qui a consommé le plus d'heures cette semaine.
+    par_groupe = {}
+    for t in de_la_semaine:
+        if t["groupe"] in groupes_par_id:
+            cumul = par_groupe.setdefault(t["groupe"], [0.0, 0])
+            cumul[0] += t["heures"] or 0
+            cumul[1] += 1
+    premier = None
+    if par_groupe:
+        gid, (heures, nb_t) = max(par_groupe.items(), key=lambda e: (e[1][0], e[1][1]))
+        premier = {"id": gid, "nom": groupes_par_id[gid]["nom"], "heures": round(heures, 1), "tickets": nb_t}
+
+    en_cours = db.tickets_analyses("WHERE t.restant > 0")
+    return {
+        "volume": volume,
+        "habituel": habituel,
+        "ecart_pct": ecart,
+        "partielle": not m["semaine_ref"]["complete"],
+        "heures": round(heures_semaine, 1),
+        "part_heures_recurrentes": round(100 * heures_rec / heures_semaine) if heures_semaine else 0,
+        "nouveaux_sujets": len(nouveaux),
+        "restant_total": round(sum(t["restant"] or 0 for t in en_cours), 1),
+        "tickets_en_cours": len(en_cours),
+        "probleme_principal": premier,
+    }
+
+
 def tableau_de_bord():
     m = meta()
     if not m or not m["semaine_ref"]:
@@ -120,6 +204,7 @@ def tableau_de_bord():
         "gain": {nom: sum(g["gain"][nom] for g in recurrents)
                  for nom in ("pessimiste", "median", "optimiste")},
         "plans": {s: sum(1 for p in plans if p["statut"] == s) for s in db.STATUTS_PLAN},
+        "semaine": semaine_en_chiffres(m, par_id),
     }
 
     # --- Alerte : le pic le plus net de la semaine de référence -----------------------
@@ -192,7 +277,8 @@ def probleme(identifiant, nb_tickets=200):
             "tickets_liste": tickets[:nb_tickets],
             "plans": [p for p in plans if liens.get(p["id"]) == identifiant],
             "taux": {n: m["reglages"][f"taux_{n}"] for n in ("pessimiste", "median", "optimiste")},
-            "nb_semaines": m["nb_semaines"]}
+            "nb_semaines": m["nb_semaines"],
+            "rentabilite": rentabilite(g, m, effort_par_groupe().get(identifiant))}
 
 
 # ------------------------------------------------------------------ pics et gain -------
@@ -225,12 +311,18 @@ def gain():
     if not m:
         return {"pret": False}
     recurrents = [g for g in db.lire_groupes() if g["statut"] == "recurrent"]
+    efforts = effort_par_groupe()
     lignes = [{"id": g["id"], "nom": g["nom"], "application": g["application"], "tickets": g["tickets"],
-               "heures_total": g["heures_total"],
+               "heures_total": g["heures_total"], "heures_moy": g["heures_moy"],
                "heures_par_semaine": round(g["heures_total"] / m["nb_semaines"], 1),
-               "gain": g["gain"]} for g in recurrents]
-    lignes.sort(key=lambda l: -l["gain"]["median"])
+               "restant_total": g.get("restant_total", 0), "tickets_en_cours": g.get("tickets_en_cours", 0),
+               "gain": g["gain"], "roi": rentabilite(g, m, efforts.get(g["id"]))} for g in recurrents]
+    # Priorité : le meilleur retour sur investissement d'abord, puis le plus gros gain.
+    lignes.sort(key=lambda l: (-(l["roi"] or {}).get("ratio", 0), -l["gain"]["median"]))
+    reglages = {**pipeline.REGLAGES_PAR_DEFAUT, **m["reglages"]}
     return {"pret": True, "problemes": lignes, "nb_semaines": m["nb_semaines"],
+            "effort_defaut": reglages["effort_correction_defaut"],
+            "restant_total": round(sum(l["restant_total"] for l in lignes), 1),
             "total": {n: sum(l["gain"][n] for l in lignes) for n in ("pessimiste", "median", "optimiste")},
             "taux": {n: m["reglages"][f"taux_{n}"] for n in ("pessimiste", "median", "optimiste")},
             "avertissements": [a for a in m["avertissements"] if "temps passé" in a]}
@@ -302,7 +394,7 @@ def synthese_hebdo(numero=None):
 
 
 # ------------------------------------------------------------------ plans --------------
-def preparer_plan(probleme_id, titre, actions, cles, origine):
+def preparer_plan(probleme_id, titre, actions, cles, origine, effort_h=None):
     """Fabrique un plan prêt à enregistrer. Les CHIFFRES viennent toujours du moteur.
 
     Renvoie (plan, clés refusées). Le plan vaut None si le problème n'existe pas.
@@ -325,6 +417,7 @@ def preparer_plan(probleme_id, titre, actions, cles, origine):
         "nb_tickets": g["tickets"],
         "heures_total": g["heures_total"],
         "gain": g["gain"],
+        "effort_h": effort_h,            # saisi par l'équipe ; sinon la valeur par défaut s'applique
     }
     return plan, refusees
 
@@ -333,4 +426,20 @@ def plans():
     """Tous les plans, avec le numéro actuel du problème concerné (pour le lien)."""
     tous = db.lire_plans()
     liens = groupe_de_chaque_plan(tous)
-    return [{**p, "probleme_id": liens.get(p["id"])} for p in tous]
+    return [completer_plan(p, liens.get(p["id"])) for p in tous]
+
+
+def completer_plan(plan, probleme_id):
+    """Ajoute au plan le numéro actuel de son problème et le ROI de la correction."""
+    m = meta()
+    g = db.lire_groupe(probleme_id) if probleme_id is not None else None
+    return {**plan, "probleme_id": probleme_id,
+            "rentabilite": rentabilite(g, m, plan.get("effort_h")) if m else None}
+
+
+def plan(identifiant):
+    """Un plan complété (problème, ROI), tel que les pages l'affichent."""
+    brut = db.lire_plan(identifiant)
+    if brut is None:
+        return None
+    return completer_plan(brut, groupe_de_chaque_plan([brut]).get(brut["id"]))

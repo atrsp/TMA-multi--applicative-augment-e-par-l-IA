@@ -5,7 +5,7 @@
 // Seul un clic humain sur ces boutons change le statut d'un plan : le copilote ne peut
 // que proposer.
 // =====================================================================================
-import { api, esc, nb, cles, etiquettePlan } from "./outils.js";
+import { api, esc, nb, cles, etiquettePlan, texteRoi, origineEffort } from "./outils.js";
 
 /** Le texte du gain d'un plan (fourchette calculée par le moteur). */
 function texteGain(plan) {
@@ -35,6 +35,8 @@ export function cartePlan(plan, apresChangement = () => {}) {
     <p class="petit discret">Problème : ${lienProbleme} · ${origine} le ${esc(plan.cree.slice(0, 10).split("-").reverse().join("/"))}</p>
     <ul>${plan.actions.map(a => `<li>${esc(a)}</li>`).join("")}</ul>
     <p class="petit discret">${texteGain(plan)} · ${nb(plan.nb_tickets)} tickets concernés · sources : ${cles(plan.tickets)}</p>
+    ${plan.rentabilite ? `<p class="petit"><strong>ROI de la correction : ${texteRoi(plan.rentabilite)}</strong>
+      <span class="discret">· effort ${nb(plan.rentabilite.effort_h)} h (${origineEffort(plan.rentabilite)})</span></p>` : ""}
     ${plan.commentaire ? `<p class="petit"><strong>Commentaire :</strong> ${esc(plan.commentaire)}</p>` : ""}
     <div class="boutons">${boutons}</div>
     <div class="edition"></div>`;
@@ -56,6 +58,9 @@ function ouvrirEdition(carte, plan, apresChangement) {
     <input style="width:100%" name="titre" value="${esc(plan.titre)}">
     <p class="petit fort" style="margin-top:8px">Actions (une par ligne)</p>
     <textarea name="actions" rows="5">${esc(plan.actions.join("\n"))}</textarea>
+    <p class="petit fort" style="margin-top:8px">Effort estimé de la correction de fond (heures)</p>
+    <input type="number" min="1" step="1" name="effort" value="${plan.effort_h ?? ""}"
+           placeholder="${plan.rentabilite ? "défaut : " + nb(plan.rentabilite.effort_h) + " h" : "ex. 40"}">
     <p class="petit fort" style="margin-top:8px">Commentaire de l'équipe</p>
     <textarea name="commentaire" rows="2">${esc(plan.commentaire || "")}</textarea>
     <div class="boutons"><button class="bouton principal" data-enregistrer>Enregistrer</button>
@@ -68,6 +73,7 @@ function ouvrirEdition(carte, plan, apresChangement) {
       const nouveau = await api("plans/" + plan.id, "PATCH", {
         titre: zone.querySelector("[name=titre]").value.trim(), actions,
         commentaire: zone.querySelector("[name=commentaire]").value.trim(),
+        effort_h: Number(zone.querySelector("[name=effort]").value) || null,
       });
       apresChangement(nouveau);
     } catch (erreur) {

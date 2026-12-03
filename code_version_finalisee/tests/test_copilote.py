@@ -157,6 +157,28 @@ def test_seul_l_humain_change_le_statut(client, appli):
     assert client.patch(f"/api/plans/{identifiant}", json={"statut": "n_importe_quoi"}).status_code == 422
 
 
+def test_tableau_de_bord_chiffres_constates_de_la_semaine(client):
+    """Le haut du tableau de bord ne montre que des chiffres constatés, cohérents entre eux."""
+    s = client.get("/api/tableau-de-bord").json()["indicateurs"]["semaine"]
+    assert s["volume"] >= 0 and 0 <= s["nouveaux_sujets"] <= s["volume"]
+    assert s["restant_total"] >= 0 and 0 <= s["part_heures_recurrentes"] <= 100
+    assert not any("gain" in cle or "roi" in cle for cle in s)
+
+
+def test_roi_calcule_avec_l_effort_saisi_par_l_equipe(client, appli):
+    """Sans effort saisi : hypothèse par défaut. Avec l'effort de l'équipe : ROI recalculé par le moteur."""
+    g = groupe_batch(appli)
+    plan = client.post("/api/plans", json={"probleme_id": g["id"], "titre": "Plan ROI",
+                                           "actions": ["Corriger la cause"]}).json()
+    assert plan["rentabilite"]["effort_origine"] == "defaut"
+    modifie = client.patch(f"/api/plans/{plan['id']}", json={"effort_h": 20}).json()
+    r = modifie["rentabilite"]
+    assert r["effort_origine"] == "plan" and r["effort_h"] == 20
+    assert r["ratio"] == round(g["gain"]["median"] / 20, 1)
+    ligne = next(l for l in client.get("/api/gain").json()["problemes"] if l["id"] == g["id"])
+    assert ligne["roi"]["effort_h"] == 20                     # la page Gain reprend l'effort du plan
+
+
 # ------------------------------------------------------------------ boucle d'agent -----
 def test_boucle_agent_appelle_les_outils_et_cree_un_plan(appli):
     from app.copilote import llm
@@ -230,12 +252,14 @@ def test_conversion_d_un_ticket_jira_reel():
         "summary": "Erreur 500 sur l&#39;accueil",
         "description": {"type": "doc", "content": [{"type": "paragraph", "content": [
             {"type": "text", "text": "La page ne répond plus."}]}]},
-        "created": "2026-03-02T10:15:00.000+0100", "timespent": None, "components": [],
+        "created": "2026-03-02T10:15:00.000+0100", "timespent": None, "timeestimate": 25200,
+        "components": [],
         "project": {"name": "Portail"}, "comment": {"comments": []}}}
     ticket = depuis_jira(issue)
     assert ticket["titre"] == "Erreur 500 sur l'accueil"
     assert ticket["description"] == "La page ne répond plus."
     assert ticket["heures"] == 0.0 and ticket["application"] == "Portail"
+    assert ticket["restant"] == 7.0                          # « Restant » Jira : 25 200 s = 7 h
     assert ticket["cree"].year == 2026 and ticket["solution"] == ""
 
 
@@ -248,3 +272,13 @@ def test_lecture_d_un_fichier_csv(tmp_path):
     tickets = fichier.lire_tickets(chemin)
     assert tickets[0]["cle"] == "X-1" and tickets[0]["application"] == "Paiements"
     assert tickets[0]["cree"].month == 4 and tickets[0]["heures"] == 0.0
+
+
+def test_lecture_des_temps_jira_dans_un_csv(tmp_path):
+    """Colonnes du suivi temporel Jira : Consigné, Restant, statut (décimale « , » acceptée)."""
+    from app.sources import fichier
+    chemin = tmp_path / "temps.csv"
+    chemin.write_text("identifiant;date_creation;titre;statut;temps_consigne_h;temps_restant_estime_h\n"
+                      "X-2;2026-04-02;Batch en échec;En cours;4,5;7\n", encoding="utf-8")
+    t = fichier.lire_tickets(chemin)[0]
+    assert t["heures"] == 4.5 and t["restant"] == 7.0 and t["statut"] == "En cours"

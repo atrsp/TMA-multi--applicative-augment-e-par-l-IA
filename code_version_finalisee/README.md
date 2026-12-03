@@ -46,7 +46,7 @@ La première analyse prend une quinzaine de secondes ; les suivantes moins d'une
 pytest
 ```
 
-36 tests : moteur (pic du batch en semaine 9, ticket hors sujet classé « nouveau », groupes
+40 tests : moteur (pic du batch en semaine 9, ticket hors sujet classé « nouveau », groupes
 recopiés, cache, semaine au choix, petit fichier), API, outils et boucle d'agent (avec un
 faux LLM : aucun appel réseau).
 
@@ -66,6 +66,9 @@ ignoré par Git. Redémarrer l'application après toute modification.
 Le moteur ne sait pas d'où viennent les tickets : chaque source les convertit vers le même
 format interne (`app/sources/format.py`). Les données incomplètes sont tolérées :
 
+- **temps Jira** : le « Consigné » (`timespent`, ou colonne `temps_consigne_h`) donne les heures
+  consommées ; le « Restant » (`timeestimate`, ou colonne `temps_restant_estime_h`) donne la
+  charge restante des tickets en cours ;
 - **pas de temps passé** : heures à 0, avec un avertissement (coût et gain sous-estimés) ;
 - **pas de composant** : le nom du projet, sinon « Non renseigné » ;
 - **pas de date** : le ticket est écarté de l'analyse ;
@@ -142,6 +145,9 @@ data/                  tma.sqlite + cache des embeddings (créés au lancement)
 5. **Décrire** : mots-clés c-TF-IDF, titres représentatifs, solution la plus fréquente.
 6. **Récurrences, pics, gain** : test de Poisson sur la médiane du passé ; gain = heures par
    semaine × 52 × part évitée, en trois scénarios.
+   **ROI** de la correction de fond = gain annuel médian ÷ effort de la correction ; délai de
+   retour = effort ÷ heures évitées par semaine. L'effort est saisi par l'équipe sur le plan
+   d'action ; à défaut, une hypothèse réglable (40 h) s'applique et est signalée comme telle.
 7. **Nouveau ticket** : ressemblance (cosinus) avec le centre de chaque groupe, seuil 0,6.
 
 ### Nom et description des problèmes
@@ -179,7 +185,7 @@ Boucle d'agent bornée (8 tours, puis une réponse finale sans outil) avec 8 out
 | `GET`, `PUT /api/reglages` | seuils |
 | `GET /api/tableau-de-bord` | indicateurs, alerte, problèmes, série hebdomadaire |
 | `GET /api/problemes`, `/api/problemes/{id}` | liste et fiche détaillée |
-| `GET /api/pics`, `/api/gain` | pics, gain par scénario |
+| `GET /api/pics`, `/api/gain` | pics ; gain par scénario, charge restante et ROI (trié par ROI) |
 | `POST /api/nouveau-ticket` | rattacher un texte collé |
 | `GET /api/nouveaux-tickets`, `/api/tickets/{cle}` | derniers tickets, détail |
 | `GET /api/synthese`, `/api/synthese.md` | synthèse hebdomadaire et export |

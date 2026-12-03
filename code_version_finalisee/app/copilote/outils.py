@@ -38,7 +38,19 @@ def fiche_courte(g):
     return {"probleme_id": g["id"], "nom": g["nom"], "statut": g["statut"],
             "application": g["application"], "tickets": g["tickets"],
             "heures_total": g["heures_total"], "tickets_par_semaine": g["par_semaine"],
-            "gain_annuel_h": g["gain"], "tickets_sources": g["cles_representatives"]}
+            "gain_annuel_h": g["gain"], "charge_restante_h": g.get("restant_total", 0),
+            "tickets_sources": g["cles_representatives"]}
+
+
+def roi_lisible(rentabilite):
+    """Le ROI d'une correction de fond, avec l'origine de l'effort (saisi ou hypothèse)."""
+    if not rentabilite:
+        return None
+    return {"heures_gagnees_par_heure_investie": rentabilite["ratio"],
+            "retour_en_semaines": rentabilite["retour_semaines"],
+            "effort_correction_h": rentabilite["effort_h"],
+            "effort": ("saisi par l'équipe sur le plan d'action" if rentabilite["effort_origine"] == "plan"
+                       else "hypothèse par défaut des réglages, à faire confirmer par l'équipe")}
 
 
 # ------------------------------------------------------------------ les 8 outils -------
@@ -48,8 +60,11 @@ def top_recurrences(n=5, tri="heures", application=None):
         groupes = [g for g in groupes if g["application"].casefold() == application.casefold()]
     cle_de_tri = {"heures": lambda g: -g["heures_total"], "tickets": lambda g: -g["tickets"],
                   "gain": lambda g: -g["gain"]["median"]}.get(tri)
+    if tri == "roi":
+        m, efforts = lectures.meta(), lectures.effort_par_groupe()
+        cle_de_tri = lambda g: -((lectures.rentabilite(g, m, efforts.get(g["id"])) or {}).get("ratio", 0))
     if cle_de_tri is None:
-        return {"erreur": "tri doit valoir « heures », « tickets » ou « gain »"}
+        return {"erreur": "tri doit valoir « heures », « tickets », « gain » ou « roi »"}
     pics_par_groupe = {}
     for p in db.lire_pics():
         pics_par_groupe.setdefault(p["groupe"], []).append(p["semaine"])
@@ -96,8 +111,12 @@ def gain_estime(probleme_id=None):
             "hypothese": "gain = heures consommées par semaine x 52 x part des tickets évités",
             "part_evitee_par_scenario": donnees["taux"],
             "gain_total_h_par_an": donnees["total"] if probleme_id is None else None,
+            "hypothese_roi": "ROI = gain annuel médian / effort de la correction de fond ; "
+                             "retour = effort / heures évitées par semaine",
             "problemes": [{"probleme_id": l["id"], "nom": l["nom"], "heures_total": l["heures_total"],
-                           "gain_annuel_h": l["gain"],
+                           "cout_moyen_ticket_h": l["heures_moy"],
+                           "charge_restante_h": l["restant_total"], "tickets_en_cours": l["tickets_en_cours"],
+                           "gain_annuel_h": l["gain"], "roi": roi_lisible(l["roi"]),
                            "tickets_sources": par_id[l["id"]]["cles_representatives"]}
                           for l in lignes[:MAX_RESULTATS]],
             "avertissements": donnees["avertissements"]}
@@ -114,6 +133,9 @@ def detail_probleme(probleme_id):
              "solution_habituelle": g["solution"][:LONGUEUR_EXTRAIT],
              "solution_appliquee_dans_n_tickets": g["solution_nb"],
              "semaines_de_pic": [p["semaine"] for p in db.lire_pics() if p["groupe"] == g["id"]],
+             "tickets_en_cours": g.get("tickets_en_cours", 0),
+             "roi": roi_lisible(lectures.rentabilite(g, lectures.meta(),
+                                                     lectures.effort_par_groupe().get(g["id"]))),
              "periode": periode()}
     if g["statut"] == "a_verifier":
         raison = ("ses tickets sont un même texte recopié" if g["motif_verification"] == "texte_recopie"
@@ -182,6 +204,7 @@ def proposer_plan_action(probleme_id, titre, actions, tickets_sources=None):
     resultat = {"plan_id": cree["id"], "statut": "proposé — en attente de validation par l'équipe RUN",
                 "titre": cree["titre"], "probleme": cree["probleme_nom"], "actions": cree["actions"],
                 "tickets_concernes": cree["nb_tickets"], "gain_annuel_h": cree["gain"],
+                "roi": roi_lisible((lectures.plan(cree["id"]) or {}).get("rentabilite")),
                 "tickets_sources": cree["tickets"]}
     if refusees:
         resultat["cles_refusees"] = refusees
@@ -207,15 +230,18 @@ def declarer(nom, description, proprietes, obligatoires=()):
 
 
 SCHEMA_OUTILS = [
-    declarer("top_recurrences", "Problèmes récurrents classés par heures consommées, nombre de tickets ou gain.", {
+    declarer("top_recurrences", "Problèmes récurrents classés par heures consommées, nombre de tickets, gain "
+                                "ou ROI de la correction de fond (« roi » : quel problème corriger en priorité).", {
         "n": {"type": "integer", "description": "Nombre de problèmes (1 à 10)."},
-        "tri": {"type": "string", "enum": ["heures", "tickets", "gain"]},
+        "tri": {"type": "string", "enum": ["heures", "tickets", "gain", "roi"]},
         "application": {"type": "string", "description": "Filtrer sur une application (optionnel)."}}),
     declarer("pics", "Pics anormaux de tickets détectés par test statistique. Sans argument : TOUS les pics "
                      "de la période analysée (à utiliser pour toute question sur la période).",
              {"semaine": {"type": "integer", "description": "Optionnel : ne garder que cette semaine (ex. 9 pour S9). "
                                                             "Ne pas renseigner pour voir toute la période."}}),
-    declarer("gain_estime", "Gain annuel estimé (heures/an, 3 scénarios) si la cause d'un problème est traitée. "
+    declarer("gain_estime", "Gain annuel estimé (heures/an, 3 scénarios) si la cause d'un problème est traitée, "
+                            "charge restante (temps restant Jira des tickets en cours) et ROI de la correction "
+                            "de fond (heures gagnées par heure investie, délai de retour). Trié par ROI. "
                             "Sans probleme_id : tous les problèmes et le total.", {"probleme_id": _ID}),
     declarer("detail_probleme", "Fiche d'un problème : description, chiffres, série hebdomadaire, "
                                 "solution habituelle, tickets représentatifs.", {"probleme_id": _ID}, ["probleme_id"]),

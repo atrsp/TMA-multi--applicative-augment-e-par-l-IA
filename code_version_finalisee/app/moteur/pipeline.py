@@ -33,6 +33,7 @@ REGLAGES_PAR_DEFAUT = {
     "taux_pessimiste": 0.3,     # part des tickets évités si l'on traite la cause (3 scénarios)
     "taux_median": 0.5,
     "taux_optimiste": 0.8,
+    "effort_correction_defaut": 40,   # heures (≈ 5 jours) pour corriger la cause, si le plan ne le précise pas
     "nommage_llm": True,        # laisser le LLM rédiger nom et description (si un LLM est configuré)
 }
 
@@ -130,6 +131,7 @@ def decrire_groupe(numero, membres, tickets, X, mots, premiere, derniere, reglag
         "extraits": extraits,
         **resume,
         "par_semaine": round(resume["tickets"] / nb_semaines, 1),
+        "heures_par_semaine": round(resume["heures_total"] / nb_semaines, 1),
         "serie": serie,
         # Le gain n'a de sens que pour un problème réellement récurrent.
         "gain": recurrences.gain_annuel(resume["heures_total"], nb_semaines, taux)
@@ -192,6 +194,7 @@ def analyser(tickets, reglages=None, dossier_cache="data", fin_des_donnees=None,
         "nb_tickets": len(tickets),
         "nb_tickets_base": nb_base,
         "heures_total": round(sum(t["heures"] for t in tickets), 1),
+        "restant_total": round(sum(t.get("restant") or 0.0 for t in tickets), 1),
         "serie_totale": recurrences.serie_hebdomadaire([t["semaine"] for t in tickets],
                                                        premiere, derniere),
         "reglages": reglages,

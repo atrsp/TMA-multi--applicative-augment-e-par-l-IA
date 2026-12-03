@@ -14,7 +14,7 @@ from requests.auth import HTTPBasicAuth
 from .format import depuis_jira
 
 # Seuls les champs utiles à l'analyse sont demandés (moins de données, réponses plus rapides).
-CHAMPS = "summary,description,issuetype,priority,status,components,project,created,timespent,comment"
+CHAMPS = "summary,description,issuetype,priority,status,components,project,created,timespent,timeestimate,comment"
 TAILLE_PAGE = 100
 DELAI_MAX = 30          # secondes d'attente maximale par requête
 

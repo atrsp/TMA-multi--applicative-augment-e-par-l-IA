@@ -7,7 +7,8 @@
     type         Incident, Demande de support...
     priorite, statut
     cree         date de création (datetime) ou None
-    heures       temps passé en heures (0 si inconnu)
+    heures       temps passé en heures : le « Consigné » de Jira (0 si inconnu)
+    restant      temps restant estimé en heures : le « Restant » de Jira (0 si inconnu ou résolu)
     solution     dernier commentaire ou champ « résolution » (peut être vide)
 
 Les vraies données sont souvent incomplètes : chaque champ manquant reçoit une valeur
@@ -59,17 +60,23 @@ def depuis_jira(issue):
         statut=nom_de(champs.get("status")),
         cree=champs.get("created"),
         heures=(champs.get("timespent") or 0) / 3600,       # Jira stocke des secondes
+        restant=(champs.get("timeestimate") or 0) / 3600,   # « Restant » du suivi temporel
         solution=solution,
     )
 
 
-def ticket(cle, titre, description="", application="", type_="", priorite="", statut="",
-           cree=None, heures=0.0, solution=""):
-    """Fabrique un ticket au format interne en remplaçant les valeurs manquantes."""
+def en_heures(valeur):
+    """Un nombre d'heures lisible (« 4,5 » ou « 4.5 »), 0 s'il est absent ou invalide."""
     try:
-        heures = max(float(str(heures).replace(",", ".") or 0), 0.0)
+        return max(float(str(valeur).replace(",", ".") or 0), 0.0)
     except ValueError:
-        heures = 0.0
+        return 0.0
+
+
+def ticket(cle, titre, description="", application="", type_="", priorite="", statut="",
+           cree=None, heures=0.0, solution="", restant=0.0):
+    """Fabrique un ticket au format interne en remplaçant les valeurs manquantes."""
+    heures, restant = en_heures(heures), en_heures(restant)
     return {
         "cle": str(cle or "").strip(),
         "titre": decoder(str(titre or "")).strip() or "(sans titre)",
@@ -80,5 +87,6 @@ def ticket(cle, titre, description="", application="", type_="", priorite="", st
         "statut": str(statut or "").strip() or NON_RENSEIGNE,
         "cree": lire_date(cree),
         "heures": heures,
+        "restant": restant,
         "solution": decoder(str(solution or "")).strip(),
     }

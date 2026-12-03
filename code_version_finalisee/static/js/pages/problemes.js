@@ -1,6 +1,6 @@
 // Page « Problèmes récurrents » : la liste (récurrents, ponctuels, à vérifier) et la fiche
 // détaillée d'un problème (« #/problemes/3 »).
-import { api, esc, nb, cle, cles, date, tendance, etiquettePlan, etiquetteStatut, graphique, optionsGraphique, ATTENTE } from "../outils.js";
+import { api, esc, nb, cle, cles, date, tendance, etiquettePlan, etiquetteStatut, graphique, optionsGraphique, ATTENTE, COULEURS, texteRoi, origineEffort } from "../outils.js";
 import { cartePlan } from "../carte_plan.js";
 import { rafraichirEtat } from "../app.js";
 
@@ -89,6 +89,17 @@ async function afficherFiche(zone, identifiant) {
           <p class="discret petit">${g.pics.map(p => `S${p.semaine} : ${p.observe} pour ${nb(p.attendu, 1)} attendus`).join(" · ") || "aucune semaine anormale"}</p></div>
       </div>
 
+      <div class="grille g3">
+        <div class="carte indicateur"><p class="discret">Charge restante</p><p class="valeur">${nb(g.restant_total || 0, 1)} h</p>
+          <p class="discret petit">temps restant estimé (Jira) sur ${nb(g.tickets_en_cours || 0)} ticket(s) en cours</p></div>
+        <div class="carte indicateur"><p class="discret">Effort de la correction de fond</p>
+          <p class="valeur">${g.rentabilite ? nb(g.rentabilite.effort_h) + " h" : "—"}</p>
+          <p class="discret petit">${g.rentabilite ? origineEffort(g.rentabilite) + " · modifiable sur le plan d'action" : "seulement pour un problème récurrent"}</p></div>
+        <div class="carte indicateur"><p class="discret">ROI de la correction</p>
+          <p class="valeur vert">${g.rentabilite ? "×" + nb(g.rentabilite.ratio, 1) : "—"}<small>${g.rentabilite ? " / an" : ""}</small></p>
+          <p class="discret petit">${g.rentabilite ? `heures gagnées par heure investie · remboursée en ${nb(g.rentabilite.retour_semaines, 1)} semaine(s)` : "pas de gain récurrent à rapporter"}</p></div>
+      </div>
+
       <div class="grille g2">
         <div class="carte"><div class="titre-carte"><h2>Tickets par semaine</h2></div>
           <div class="hauteur-graphique"><canvas id="graphique-serie"></canvas></div></div>
@@ -115,7 +126,7 @@ async function afficherFiche(zone, identifiant) {
   graphique(document.getElementById("graphique-serie"), {
     type: "bar",
     data: { labels: g.etiquettes, datasets: [{ label: "tickets", data: g.serie, borderRadius: 3,
-            backgroundColor: g.numeros.map(n => picsSemaines.includes(n) ? "#c2410c" : "#7cc4b5") }] },
+            backgroundColor: g.numeros.map(n => picsSemaines.includes(n) ? COULEURS.alerte : COULEURS.accentMoyen) }] },
     options: { ...optionsGraphique, plugins: { legend: { display: false } } },
   });
 

@@ -104,6 +104,21 @@ def test_gain_annuel_formule():
     assert recurrences.gain_annuel(120, 12, taux) == {"pessimiste": 156, "median": 260, "optimiste": 416}
 
 
+def test_roi_d_une_correction_de_fond():
+    # 260 h gagnées par an pour 40 h investies : x6,5. On évite 10 h/sem x 0,5 = 5 h/sem :
+    # les 40 h sont remboursées en 8 semaines.
+    assert recurrences.roi(260, 40, 10, 0.5) == {"ratio": 6.5, "retour_semaines": 8.0}
+    assert recurrences.roi(260, 0, 10, 0.5) is None          # sans effort, pas de ROI inventé
+    assert recurrences.roi(None, 40, 10, 0.5) is None        # sans gain (non récurrent), pas de ROI
+
+
+def test_charge_restante_d_un_groupe():
+    tickets = [{"heures": 4, "restant": 3, "application": "A", "type": "Incident"},
+               {"heures": 2, "restant": 0, "application": "A", "type": "Incident"}]
+    resume = recurrences.resume_du_groupe(tickets, [1, 1])
+    assert resume["restant_total"] == 3 and resume["tickets_en_cours"] == 1 and resume["heures_total"] == 6
+
+
 # ------------------------------------------------------------------ nouveau ticket -----
 def test_ticket_hors_sujet_classe_nouveau(analyse_demo):
     verdict = pipeline.analyser_nouveau_texte("Demande de devis pour une nouvelle imprimante",

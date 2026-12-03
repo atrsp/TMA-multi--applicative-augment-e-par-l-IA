@@ -24,7 +24,11 @@ ALIAS = {
     "priorite": ("priorite", "priority", "urgence"),
     "statut": ("statut", "status", "etat"),
     "cree": ("cree", "created", "date_creation", "date_ouverture", "date_d_ouverture", "date"),
-    "heures": ("heures", "temps_passe_h", "temps_passe", "charge_h", "time_spent_hours"),
+    "heures": ("heures", "temps_consigne_h", "temps_consigne", "consigne", "temps_passe_h",
+               "temps_passe", "charge_h", "time_spent_hours"),
+    "restant": ("restant", "temps_restant_estime_h", "temps_restant_h", "temps_restant",
+                "remaining", "remaining_hours"),
+    "restant_secondes": ("timeestimate",),     # comme Jira : un temps en secondes
     "secondes": ("timespent",),                 # comme Jira : un temps en secondes
     "solution": ("solution", "resolution", "commentaire", "commentaires", "comments"),
 }
@@ -50,6 +54,9 @@ def depuis_ligne_csv(ligne, numero):
     heures = trouver(ligne, "heures")
     if not heures and trouver(ligne, "secondes"):
         heures = float(trouver(ligne, "secondes")) / 3600
+    restant = trouver(ligne, "restant")
+    if not restant and trouver(ligne, "restant_secondes"):
+        restant = float(trouver(ligne, "restant_secondes")) / 3600
     description = trouver(ligne, "description")
     return ticket(
         cle=trouver(ligne, "cle") or f"LIGNE-{numero}",
@@ -58,7 +65,8 @@ def depuis_ligne_csv(ligne, numero):
         description=description,
         application=trouver(ligne, "application"), type_=trouver(ligne, "type_"),
         priorite=trouver(ligne, "priorite"), statut=trouver(ligne, "statut"),
-        cree=trouver(ligne, "cree"), heures=heures, solution=trouver(ligne, "solution"),
+        cree=trouver(ligne, "cree"), heures=heures, restant=restant,
+        solution=trouver(ligne, "solution"),
     )
 
 

@@ -16,6 +16,7 @@ const CHAMPS = [
   ["taux_pessimiste", "Gain — part évitée, scénario pessimiste", "Part des tickets évités si la cause est traitée (0 à 1).", 0.05],
   ["taux_median", "Gain — part évitée, scénario médian", "", 0.05],
   ["taux_optimiste", "Gain — part évitée, scénario optimiste", "", 0.05],
+  ["effort_correction_defaut", "ROI — effort par défaut d'une correction de fond (h)", "Utilisé tant que l'équipe n'a pas estimé l'effort sur le plan d'action. 40 h ≈ 5 jours.", 1],
 ];
 
 export async function afficher(zone, _parametre, etat) {

@@ -1,5 +1,5 @@
 // Page « Pics et alertes » : les semaines où un problème a explosé anormalement.
-import { api, esc, nb, cles, graphique, optionsGraphique, ATTENTE } from "../outils.js";
+import { api, esc, nb, cles, graphique, optionsGraphique, ATTENTE, COULEURS } from "../outils.js";
 
 export async function afficher(zone) {
   const d = await api("pics");
@@ -42,7 +42,7 @@ export async function afficher(zone) {
   d.pics.forEach((p, i) => graphique(document.getElementById("graphique-pic-" + i), {
     type: "bar",
     data: { labels: d.etiquettes, datasets: [{ label: "tickets", data: p.serie, borderRadius: 3,
-            backgroundColor: d.numeros.map(n => n === p.semaine ? "#c2410c" : "#bfe3da") }] },
+            backgroundColor: d.numeros.map(n => n === p.semaine ? COULEURS.alerte : COULEURS.accentPale) }] },
     options: { ...optionsGraphique, plugins: { legend: { display: false } } },
   }));
 }

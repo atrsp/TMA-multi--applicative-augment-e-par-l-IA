@@ -17,7 +17,8 @@ CHEMIN = None       # chemin du fichier de base, fixé par initialiser()
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tickets (
     cle TEXT PRIMARY KEY, titre TEXT, titre_propre TEXT, description TEXT, application TEXT,
-    type TEXT, priorite TEXT, statut TEXT, cree TEXT, heures REAL, solution TEXT);
+    type TEXT, priorite TEXT, statut TEXT, cree TEXT, heures REAL, solution TEXT,
+    restant REAL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS groupes (
     id INTEGER PRIMARY KEY, statut TEXT, nom TEXT, description TEXT, origine_nom TEXT,
     donnees TEXT);                       -- donnees = le reste de la fiche, en JSON
@@ -28,13 +29,15 @@ CREATE TABLE IF NOT EXISTS pics (
 CREATE TABLE IF NOT EXISTS plans (
     id INTEGER PRIMARY KEY AUTOINCREMENT, cree TEXT, maj TEXT, statut TEXT, origine TEXT,
     titre TEXT, probleme_nom TEXT, semaine_ref TEXT, actions TEXT, tickets TEXT,
-    nb_tickets INTEGER, heures_total REAL, gain TEXT, commentaire TEXT);
+    nb_tickets INTEGER, heures_total REAL, gain TEXT, commentaire TEXT,
+    effort_h REAL);             -- effort de la correction de fond, saisi par l'équipe
 CREATE TABLE IF NOT EXISTS reglages (nom TEXT PRIMARY KEY, valeur TEXT);
 CREATE TABLE IF NOT EXISTS memo (nom TEXT PRIMARY KEY, valeur TEXT);
 CREATE TABLE IF NOT EXISTS noms_llm (empreinte TEXT PRIMARY KEY, nom TEXT, description TEXT);
 """
 
 STATUTS_PLAN = ("propose", "valide", "rejete")
+NOUVELLES_COLONNES = [("tickets", "restant", "REAL DEFAULT 0"), ("plans", "effort_h", "REAL")]
 
 
 def initialiser(chemin):
@@ -44,6 +47,11 @@ def initialiser(chemin):
     CHEMIN.parent.mkdir(parents=True, exist_ok=True)
     with connexion() as c:
         c.executescript(SCHEMA)
+        # Une base créée par une version précédente n'a pas ces colonnes : on les ajoute.
+        for table, colonne, genre in NOUVELLES_COLONNES:
+            existantes = {l[1] for l in c.execute(f"PRAGMA table_info({table})")}
+            if colonne not in existantes:
+                c.execute(f"ALTER TABLE {table} ADD COLUMN {colonne} {genre}")
 
 
 @contextmanager
@@ -70,10 +78,13 @@ def remplacer_tickets(tickets):
     with connexion() as c:
         c.execute("DELETE FROM tickets")
         c.executemany(
-            "INSERT OR REPLACE INTO tickets VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            """INSERT OR REPLACE INTO tickets (cle, titre, titre_propre, description, application,
+                   type, priorite, statut, cree, heures, solution, restant)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
             [(t["cle"], t["titre"], t.get("titre_propre", t["titre"]), t["description"],
               t["application"], t["type"], t["priorite"], t["statut"],
-              t["cree"].isoformat() if t["cree"] else None, t["heures"], t["solution"])
+              t["cree"].isoformat() if t["cree"] else None, t["heures"], t["solution"],
+              t.get("restant", 0.0))
              for t in tickets if t["cle"]])
 
 
@@ -109,7 +120,7 @@ def prefixes_des_cles():
 def tickets_analyses(condition="", parametres=()):
     """Les tickets de la période analysée, avec leur groupe. `condition` filtre (clause SQL)."""
     return lignes(f"""SELECT t.cle, t.titre_propre AS titre, t.application, t.type, t.priorite,
-                             t.cree, t.heures, a.semaine, a.groupe, a.meilleur_groupe, a.score
+                             t.cree, t.heures, t.restant, t.statut, a.semaine, a.groupe, a.meilleur_groupe, a.score
                       FROM affectations a JOIN tickets t ON t.cle = a.cle
                       {condition} ORDER BY t.cree DESC""", parametres)
 
@@ -207,12 +218,13 @@ def creer_plan(plan):
     with connexion() as c:
         curseur = c.execute(
             """INSERT INTO plans (cree, maj, statut, origine, titre, probleme_nom, semaine_ref,
-                                  actions, tickets, nb_tickets, heures_total, gain, commentaire)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                                  actions, tickets, nb_tickets, heures_total, gain, commentaire,
+                                  effort_h)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (maintenant, maintenant, "propose", plan["origine"], plan["titre"], plan["probleme_nom"],
              plan["semaine_ref"], json.dumps(plan["actions"], ensure_ascii=False),
              json.dumps(plan["tickets"]), plan["nb_tickets"], plan["heures_total"],
-             json.dumps(plan["gain"]), ""))
+             json.dumps(plan["gain"]), "", plan.get("effort_h")))
         identifiant = curseur.lastrowid
     return lire_plan(identifiant)
 
@@ -227,9 +239,9 @@ def lire_plan(identifiant):
 
 
 def modifier_plan(identifiant, changements):
-    """Modifie un plan. `changements` peut contenir statut, titre, actions, commentaire."""
+    """Modifie un plan. `changements` peut contenir statut, titre, actions, commentaire, effort_h."""
     champs, valeurs = ["maj = ?"], [datetime.now().isoformat(timespec="seconds")]
-    for nom in ("statut", "titre", "commentaire"):
+    for nom in ("statut", "titre", "commentaire", "effort_h"):
         if changements.get(nom) is not None:
             champs.append(f"{nom} = ?")
             valeurs.append(changements[nom])
