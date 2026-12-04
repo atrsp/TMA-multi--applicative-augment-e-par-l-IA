@@ -1,9 +1,9 @@
 Problème récurrent,Tickets,Évolution,Action suggérée,Gain estimé
-Écran non actualisé après validation,59,▼ -28 %,Corriger l’exception JavaScript et déclencher la mise à jour de l’écran après validation.,≈ 5 tickets/mois
-Incohérence d’authentification et de droits,57,▲ +138 %,Synchroniser le mot de passe sur toutes les répliques et actualiser les droits du profil.,≈ 4 tickets/mois
-Demandes de procédure métier,49,▲ +62 %,"Fournir les guides d’utilisation et d’export des virements, comptes et tickets.",≈ 4 tickets/mois
-Erreurs de reprise de données,44,▼ -41 %,"Corriger le mapping, dédupliquer les imports et rétablir les liens aux référentiels.",≈ 3 tickets/mois
-Dégradation des performances en charge,38,▲ +71 %,"Traiter par lots, libérer la mémoire et augmenter les workers applicatifs.",≈ 3 tickets/mois
-Verrouillage bloquant des traitements nocturnes,32,▲ +200 %,Identifier puis libérer la session bloquante et corriger la transaction qui conserve le verrou.,≈ 2 tickets/mois
-Variable d’environnement mal configurée,19,▲ +25 %,Corriger son adresse en production puis redéployer le service.,≈ 1 tickets/mois
-Schéma partenaire modifié,17,▲ +50 %,Adapter le mapping des messages au nouveau schéma communiqué par le partenaire,≈ 1 tickets/mois
+Validation sans mise à jour,59,▼ -28 %,Corriger l’exception JavaScript du composant et afficher un message de confirmation après validation.,≈ 5 tickets/mois
+Incohérence des droits d’accès,57,▲ +138 %,Synchroniser les répliques d’authentification et actualiser le profil et les droits du compte.,≈ 4 tickets/mois
+Manque de documentation métier,49,▲ +62 %,Fournir des guides pas à pas pour utiliser et exporter les listes et files concernées.,≈ 4 tickets/mois
+Anomalies de reprise de données,44,▼ -41 %,"Corriger le mapping, dédupliquer les imports et rétablir les liens au référentiel",≈ 3 tickets/mois
+Dégradation des performances applicatives,38,▲ +71 %,"Traiter par lots, corriger la fuite mémoire et ajuster la capacité des workers.",≈ 3 tickets/mois
+Blocage des traitements par verrou de table,32,▲ +200 %,Identifier puis libérer la session détentrice du verrou et corriger sa transaction,≈ 2 tickets/mois
+Configuration erronée en production,19,▲ +25 %,Corriger l’adresse de la variable d’environnement et redéployer.,≈ 1 tickets/mois
+Erreurs d’échange avec le partenaire,17,▲ +50 %,Renouveler le certificat et adapter les messages au schéma partenaire,≈ 1 tickets/mois
