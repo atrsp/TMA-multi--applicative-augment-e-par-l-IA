@@ -9,28 +9,31 @@ copilote conversationnel, des plans d'action que l'équipe RUN valide.
 
 ## Contenu du dépôt
 
-| Dossier ou fichier | Contenu |
-|---|---|
-| [`code_version_finalisee/`](code_version_finalisee/) | **L'application livrée** : installation, lancement et architecture dans son [README](code_version_finalisee/README.md), guide d'utilisation dans `docs/` |
-| `tma-data/data/` | Jeu de démonstration : 1 440 tickets synthétiques et leur vérité terrain (utilisé par le mode `demo`) |
-| `tickets_jira_fictifs.csv` | Second jeu de test : 315 tickets au format CSV, avec les temps Jira (consigné, restant) |
-| `ajouter_temps_tickets.py` | Script qui génère les colonnes de temps de ce CSV (l'original est dans `tickets_jira_fictifs_sans_temps.csv`) |
-| `archives/` | Travaux exploratoires du groupe : premiers modèles (BERTopic, TF-IDF), premier chatbot, scripts d'analyse et de génération des données |
-
-## Démarrage rapide
-
-```bash
-cd code_version_finalisee
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app
+```
+├── copilote-run/      l'application livrée (code, tests, guide d'utilisation)
+├── donnees/
+│   ├── demo/          jeu de démonstration (mode « demo » par défaut)
+│   └── csv_fictif/    second jeu de test, au format CSV
+├── outils/            script annexe de préparation des données
+└── archives/          travaux exploratoires du groupe (non maintenus)
 ```
 
-Puis ouvrir <http://localhost:8000>. Sans configuration, l'application démarre sur le jeu de
-démonstration. Pour analyser le CSV de test, mettre dans `code_version_finalisee/.env` :
+| Dossier ou fichier | Contenu |
+|---|---|
+| [`copilote-run/`](copilote-run/) | **L'application livrée.** Installation, lancement, configuration et architecture : voir son [README](copilote-run/README.md). Guide d'utilisation illustré : [`copilote-run/docs/`](copilote-run/docs/guide_utilisation.md) |
+| [`donnees/demo/`](donnees/demo/) | `tickets.json` : 1 440 tickets synthétiques au format de l'API Jira ; `verite_terrain.csv` : la vraie famille de chaque ticket, pour évaluer le regroupement ; `variantes_ollama.json` : les formulations qui ont servi à générer les tickets |
+| [`donnees/csv_fictif/`](donnees/csv_fictif/) | `tickets_jira_fictifs.csv` : 315 tickets avec les temps Jira (consigné, restant) ; `tickets_jira_fictifs_sans_temps.csv` : le même fichier avant l'ajout des temps |
+| [`outils/ajouter_temps_tickets.py`](outils/ajouter_temps_tickets.py) | Génère les colonnes de temps du CSV fictif à partir de la version « sans temps » (tirage reproductible) |
+| [`archives/`](archives/) | Premiers modèles (TF-IDF, BERTopic), premier client Jira, premier chatbot, scripts de génération et d'analyse des données. Voir son [README](archives/README.md) |
+
+## Démarrage
+
+L'installation et le lancement sont décrits dans le [README de l'application](copilote-run/README.md#installation).
+Sans configuration, l'application démarre sur le jeu de démonstration.
+
+Pour analyser le CSV de test, mettre dans `copilote-run/.env` :
 
 ```
 SOURCE=fichier
-FICHIER_TICKETS=../tickets_jira_fictifs.csv
+FICHIER_TICKETS=../donnees/csv_fictif/tickets_jira_fictifs.csv
 ```

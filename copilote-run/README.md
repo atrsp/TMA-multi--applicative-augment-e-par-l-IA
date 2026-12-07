@@ -14,14 +14,15 @@ Trois règles structurent tout le code :
 
 ## Installation
 
-Python 3.11 ou plus récent. Depuis le dossier `code_version_finalisee/` :
+Python 3.11 ou plus récent. Depuis le dossier `copilote-run/` :
 
 ```bash
 python3 -m venv .venv
 ```
 
 ```bash
-source .venv/bin/activate
+source .venv/bin/activate        # macOS / Linux
+.venv\Scripts\activate           # Windows
 ```
 
 ```bash
@@ -37,7 +38,7 @@ uvicorn app.main:app
 ```
 
 Puis ouvrir <http://localhost:8000>. Sans fichier `.env`, l'application démarre en **mode
-démonstration** (tickets de `../tma-data/data/tickets.json`), sans identifiant et sans LLM.
+démonstration** (tickets de `../donnees/demo/tickets.json`), sans identifiant et sans LLM.
 La première analyse prend une quinzaine de secondes ; les suivantes moins d'une seconde.
 
 ## Tests
@@ -46,7 +47,7 @@ La première analyse prend une quinzaine de secondes ; les suivantes moins d'une
 pytest
 ```
 
-40 tests : moteur (pic du batch en semaine 9, ticket hors sujet classé « nouveau », groupes
+41 tests : moteur (pic du batch en semaine 9, ticket hors sujet classé « nouveau », groupes
 recopiés, cache, semaine au choix, petit fichier), API, outils et boucle d'agent (avec un
 faux LLM : aucun appel réseau).
 

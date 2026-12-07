@@ -9,7 +9,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-RACINE = Path(__file__).resolve().parent.parent          # le dossier code_version_finalisee
+RACINE = Path(__file__).resolve().parent.parent          # le dossier copilote-run
 
 
 def chemin_absolu(valeur):
@@ -32,7 +32,7 @@ def lire_config():
     return {
         # --- Source des tickets -------------------------------------------------------
         "source": lire("SOURCE", "demo").lower(),                    # demo | jira | fichier
-        "demo_tickets": chemin_absolu(lire("DEMO_TICKETS", "../tma-data/data/tickets.json")),
+        "demo_tickets": chemin_absolu(lire("DEMO_TICKETS", "../donnees/demo/tickets.json")),
         "fichier_tickets": chemin_absolu(lire("FICHIER_TICKETS", "data/mes_tickets.json")),
         "jira_url": lire("JIRA_URL"),
         "jira_email": lire("JIRA_EMAIL"),

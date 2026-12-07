@@ -1,4 +1,4 @@
-"""Ajoute à tickets_jira_fictifs.csv les temps que Jira (extension Tempo) donne pour chaque ticket.
+"""Ajoute à donnees/csv_fictif/tickets_jira_fictifs.csv les temps que Jira (extension Tempo) donne pour chaque ticket.
 
 Colonnes ajoutées, comme dans le « Suivi temporel » de Jira :
     statut                   Résolu ou En cours
@@ -11,7 +11,7 @@ Les valeurs sont FICTIVES mais réalistes pour une TMA :
   - les tickets récents sont plutôt en cours (avec du temps restant), les anciens résolus.
 Le tirage est reproductible (graine fixe). Le fichier d'origine est gardé en « _sans_temps.csv ».
 
-Lancer depuis ce dossier :  python3 ajouter_temps_tickets.py
+Lancer depuis la racine du dépôt :  python3 outils/ajouter_temps_tickets.py
 """
 import csv
 import math
@@ -21,7 +21,7 @@ import zlib
 from datetime import datetime
 from pathlib import Path
 
-FICHIER = Path(__file__).with_name("tickets_jira_fictifs.csv")
+FICHIER = Path(__file__).resolve().parent.parent / "donnees" / "csv_fictif" / "tickets_jira_fictifs.csv"
 ORIGINAL = FICHIER.with_name("tickets_jira_fictifs_sans_temps.csv")
 
 # Effort total habituel d'un ticket (analyse + correction ou contournement), en heures.
