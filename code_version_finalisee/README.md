@@ -46,9 +46,9 @@ La première analyse prend une quinzaine de secondes ; les suivantes moins d'une
 pytest
 ```
 
-40 tests : moteur (pic du batch en semaine 9, ticket hors sujet classé « nouveau », groupes
-recopiés, cache, semaine au choix, petit fichier), API, outils et boucle d'agent (avec un
-faux LLM : aucun appel réseau).
+42 tests : moteur (pic du batch en semaine 9, ticket hors sujet classé « nouveau », groupes
+recopiés, cache, semaine au choix, petit fichier), API, ROI d'un plan rejeté, outils et boucle
+d'agent (avec un faux LLM : aucun appel réseau).
 
 ## Configuration
 
@@ -212,7 +212,11 @@ La documentation interactive est sur <http://localhost:8000/docs>.
 - **Jira non testé en conditions réelles.** Le client suit l'API `/rest/api/3/search/jql`
   et la conversion est testée sur un ticket simulé, mais aucun Jira réel n'était disponible.
 - **Jeu de démonstration facile.** Ses tickets réutilisent peu de formulations : le
-  regroupement (ARI 0,89) sera moins net sur de vrais tickets.
+  regroupement (ARI 0,89) sera moins net sur de vrais tickets. Sur un CSV de 315 tickets
+  plus variés, 93 des 182 tickets analysés restent dans un groupe « à vérifier ».
+- **Pas de catégories.** Les tickets sont rattachés à des problèmes, pas à une
+  classification définie par l'équipe RUN, que le client souhaite voir prise en compte.
+- **Tokens non mesurés.** La consommation du LLM n'est ni journalisée ni affichée.
 - **Numéros de problème instables.** Ils sont réattribués à chaque analyse (1 = le plus
   coûteux). Les plans restent rattachés à leur problème grâce aux tickets qu'ils citent.
 - **Solution habituelle.** C'est le dernier commentaire le plus fréquent du groupe. Sur de
