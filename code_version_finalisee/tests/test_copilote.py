@@ -296,3 +296,4 @@ def test_plan_rejete_ne_fixe_plus_l_effort(client):
     client.patch(f"/api/plans/{plan['id']}", json={"statut": "rejete"})
     ligne = next(l for l in client.get("/api/gain").json()["problemes"] if l["id"] == probleme["id"])
     assert ligne["roi"]["effort_origine"] == "defaut"
+    
