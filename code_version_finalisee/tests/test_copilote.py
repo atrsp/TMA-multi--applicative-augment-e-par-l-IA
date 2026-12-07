@@ -282,3 +282,17 @@ def test_lecture_des_temps_jira_dans_un_csv(tmp_path):
                       "X-2;2026-04-02;Batch en échec;En cours;4,5;7\n", encoding="utf-8")
     t = fichier.lire_tickets(chemin)[0]
     assert t["heures"] == 4.5 and t["restant"] == 7.0 and t["statut"] == "En cours"
+
+
+def test_plan_rejete_ne_fixe_plus_l_effort(client):
+    """Un plan rejeté ne doit plus compter dans le ROI : l'effort retombe sur la valeur par défaut."""
+    lignes = client.get("/api/gain").json()["problemes"]
+    probleme = next(l for l in lignes if l["roi"]["effort_origine"] == "defaut")
+    plan = client.post("/api/plans", json={"probleme_id": probleme["id"], "titre": "Plan à rejeter",
+                                           "actions": ["Corriger la cause"], "effort_h": 5}).json()
+    ligne = next(l for l in client.get("/api/gain").json()["problemes"] if l["id"] == probleme["id"])
+    assert ligne["roi"]["effort_origine"] == "plan" and ligne["roi"]["effort_h"] == 5
+
+    client.patch(f"/api/plans/{plan['id']}", json={"statut": "rejete"})
+    ligne = next(l for l in client.get("/api/gain").json()["problemes"] if l["id"] == probleme["id"])
+    assert ligne["roi"]["effort_origine"] == "defaut"

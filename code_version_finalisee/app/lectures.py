@@ -59,7 +59,7 @@ def effort_par_groupe():
     efforts = {}
     for plan in plans:
         groupe = liens.get(plan["id"])
-        if groupe is not None and groupe not in efforts and plan.get("effort_h"):
+        if groupe is not None and groupe not in efforts and plan.get("effort_h") and plan.get("statut") != "rejete":
             efforts[groupe] = plan["effort_h"]
     return efforts
 
