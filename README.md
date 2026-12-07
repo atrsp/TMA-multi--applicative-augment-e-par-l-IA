@@ -29,23 +29,22 @@ Guide pour l'équipe RUN : [`code_version_finalisee/docs/guide_utilisation.md`](
 
 ## Organisation du dépôt
 
-| Dossier | Contenu |
+| Dossier ou fichier | Contenu |
 |---|---|
-| `code_version_finalisee/` | **L'application** : moteur d'analyse, copilote, interface web, tests, documentation |
-| `tma-data/` | Les données : génération des tickets fictifs, jeux de tickets, vérité terrain, premières analyses |
-| `explorations/` | Le cheminement du projet, conservé pour mémoire (voir ci-dessous) |
+| `code_version_finalisee/` | **L'application livrée** : moteur d'analyse, copilote, interface web, tests, documentation |
+| `tma-data/` | Les données de démonstration (`data/tickets.json`, vérité terrain), leur génération et les premières analyses |
+| `tickets_jira_fictifs.csv` | Second jeu de test : 315 tickets avec les temps Jira (version sans temps à côté) |
+| `ajouter_temps_tickets.py` | Ajoute les colonnes de temps au CSV fictif |
+| `chatbot/` | Premier prototype de tableau de bord et de chatbot, en Streamlit (non maintenu) |
+| `V1_model.py`, `V1_Bertopic.py` | Premiers modèles : TF-IDF + forêt aléatoire, puis BERTopic (non maintenus) |
+| `jira_client.py`, `ticket.py`, `main.py` | Premier client de l'API Jira (non maintenu) |
 
-### Explorations
+Pour analyser le CSV de test, mettre dans `code_version_finalisee/.env` :
 
-Ces travaux ont servi à choisir l'approche finale. Ils ne sont plus maintenus et leurs
-chemins de fichiers peuvent devoir être ajustés pour les relancer.
-
-| Dossier | Ce qui a été testé |
-|---|---|
-| `explorations/classification_rf/` | Classement supervisé des tickets : TF-IDF + forêt aléatoire |
-| `explorations/bertopic/` | Regroupement non supervisé avec BERTopic (SBERT, UMAP, HDBSCAN), comparaison ARI / NMI |
-| `explorations/prototype_streamlit/` | Premier tableau de bord et chatbot, en Streamlit |
-| `explorations/import_jira_v1/` | Premier client de l'API Jira (lecture et création de tickets) |
+```
+SOURCE=fichier
+FICHIER_TICKETS=../tickets_jira_fictifs.csv
+```
 
 ## Tests et recette
 
@@ -64,10 +63,18 @@ chemins de fichiers peuvent devoir être ajustés pour les relancer.
 
 Le détail est dans le cahier de tests et de validation, livré avec la soutenance.
 
-## Configuration et secrets
+## Activer le copilote (LLM)
 
-Les clés (Jira, LLM) se mettent dans un fichier `.env` local, ignoré par Git
-(`code_version_finalisee/.gitignore`). Le modèle `.env.example` décrit toutes les variables.
+Dans `code_version_finalisee/`, copier `.env.example` en `.env` puis compléter :
+
+```
+AZURE_OPENAI_ENDPOINT=<adresse de la passerelle fournie par Sopra Steria>
+AZURE_OPENAI_KEY=<clé fournie par Sopra Steria>
+AZURE_OPENAI_DEPLOYMENT=gpt-6-luna
+```
+
+Redémarrer l'application. Le fichier `.env` est ignoré par Git (`code_version_finalisee/.gitignore`) :
+la clé ne doit jamais être versionnée.
 
 ## Équipe
 
