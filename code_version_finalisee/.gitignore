@@ -1,5 +1,6 @@
 # Secrets : ne jamais pousser ce fichier
-.env
+.env*
+!.env.example
 
 # Environnement Python et fichiers générés
 .venv/
