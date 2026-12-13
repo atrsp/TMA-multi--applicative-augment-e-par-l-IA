@@ -78,4 +78,4 @@ la clé ne doit jamais être versionnée.
 - Zainab Ramsis — récurrences et indicateurs (F4, F5), application finale
 - Malak Milib — copilote et justification des réponses (F6, F7), lien avec le client
 - Nathan Lunven — performances et intégration (F8)
-- Ana Tereza Pereira — interface et tableau de bord, coordination
+- Ana Tereza Pereira — jeu de tickets, coordination et tests
