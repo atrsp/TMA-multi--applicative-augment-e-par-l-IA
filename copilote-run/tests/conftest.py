@@ -1,6 +1,6 @@
 """Préparation commune à tous les tests.
 
-Les tests du moteur tournent sur le VRAI jeu de démonstration (tma-data/data/tickets.json)
+Les tests du moteur tournent sur le VRAI jeu de démonstration (donnees/demo/tickets.json)
 avec le vrai modèle SBERT. L'analyse complète n'est lancée qu'une fois pour toute la
 session de tests (scope="session"), puis réutilisée par chaque test.
 """
@@ -15,7 +15,7 @@ sys.path.insert(0, str(RACINE))            # pour pouvoir écrire « from app...
 from app.moteur import pipeline            # noqa: E402  (import après la ligne ci-dessus)
 from app.sources import fichier            # noqa: E402
 
-DEMO = RACINE.parent / "tma-data" / "data" / "tickets.json"
+DEMO = RACINE.parent / "donnees" / "demo" / "tickets.json"
 CACHE = RACINE / "data"                    # même cache d'embeddings que l'application
 
 

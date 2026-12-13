@@ -2,54 +2,48 @@
 
 Projet Commande Entreprise 2026-2027 (IMT Atlantique), en partenariat avec Sopra Steria.
 
-**Copilote RUN** lit les tickets Jira d'une équipe de TMA, détecte les problèmes récurrents,
-chiffre leur coût, repère les pics anormaux et estime le gain à traiter leur cause.
-Un copilote conversationnel rend ces analyses lisibles et propose des plans d'action,
-que l'équipe RUN valide.
+Le livrable est le **Copilote RUN** : une application web qui lit les tickets Jira d'une équipe
+de TMA, détecte les problèmes récurrents et les pics anormaux, mesure la charge restante,
+estime le gain et le retour sur investissement d'une correction de fond, et propose, avec un
+copilote conversationnel, des plans d'action que l'équipe RUN valide.
 
 > Le code calcule, le LLM rédige, l'humain valide. L'application ne modifie jamais Jira.
 
-## Lancer l'application
+## Contenu du dépôt
 
-La version à utiliser est dans [`code_version_finalisee/`](code_version_finalisee/).
-Python 3.11 ou plus récent :
-
-```bash
-cd code_version_finalisee
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python3 -m uvicorn app.main:app
 ```
-
-Puis ouvrir <http://localhost:8000>. Sans fichier `.env`, l'application démarre en mode
-démonstration, sans LLM. Configuration, architecture et limites :
-[`code_version_finalisee/README.md`](code_version_finalisee/README.md).
-Guide pour l'équipe RUN : [`code_version_finalisee/docs/guide_utilisation.md`](code_version_finalisee/docs/guide_utilisation.md).
-
-## Organisation du dépôt
+├── copilote-run/      l'application livrée (code, tests, guide d'utilisation)
+├── donnees/
+│   ├── demo/          jeu de démonstration (mode « demo » par défaut)
+│   └── csv_fictif/    second jeu de test, au format CSV
+├── outils/            script annexe de préparation des données
+└── archives/          travaux exploratoires du groupe (non maintenus)
+```
 
 | Dossier ou fichier | Contenu |
 |---|---|
-| `code_version_finalisee/` | **L'application livrée** : moteur d'analyse, copilote, interface web, tests, documentation |
-| `tma-data/` | Les données de démonstration (`data/tickets.json`, vérité terrain), leur génération et les premières analyses |
-| `tickets_jira_fictifs.csv` | Second jeu de test : 315 tickets avec les temps Jira (version sans temps à côté) |
-| `ajouter_temps_tickets.py` | Ajoute les colonnes de temps au CSV fictif |
-| `chatbot/` | Premier prototype de tableau de bord et de chatbot, en Streamlit (non maintenu) |
-| `V1_model.py`, `V1_Bertopic.py` | Premiers modèles : TF-IDF + forêt aléatoire, puis BERTopic (non maintenus) |
-| `jira_client.py`, `ticket.py`, `main.py` | Premier client de l'API Jira (non maintenu) |
+| [`copilote-run/`](copilote-run/) | **L'application livrée.** Installation, lancement, configuration et architecture : voir son [README](copilote-run/README.md). Guide d'utilisation illustré : [`copilote-run/docs/`](copilote-run/docs/guide_utilisation.md) |
+| [`donnees/demo/`](donnees/demo/) | `tickets.json` : 1 440 tickets synthétiques au format de l'API Jira ; `verite_terrain.csv` : la vraie famille de chaque ticket, pour évaluer le regroupement ; `variantes_ollama.json` : les formulations qui ont servi à générer les tickets |
+| [`donnees/csv_fictif/`](donnees/csv_fictif/) | `tickets_jira_fictifs.csv` : 315 tickets avec les temps Jira (consigné, restant) ; `tickets_jira_fictifs_sans_temps.csv` : le même fichier avant l'ajout des temps |
+| [`outils/ajouter_temps_tickets.py`](outils/ajouter_temps_tickets.py) | Génère les colonnes de temps du CSV fictif à partir de la version « sans temps » (tirage reproductible) |
+| [`archives/`](archives/) | Premiers modèles (TF-IDF, BERTopic), premier client Jira, premier chatbot, scripts de génération et d'analyse des données. Voir son [README](archives/README.md) |
 
-Pour analyser le CSV de test, mettre dans `code_version_finalisee/.env` :
+## Démarrage
+
+L'installation et le lancement sont décrits dans le [README de l'application](copilote-run/README.md#installation).
+Sans configuration, l'application démarre sur le jeu de démonstration.
+
+Pour analyser le CSV de test, mettre dans `copilote-run/.env` :
 
 ```
 SOURCE=fichier
-FICHIER_TICKETS=../tickets_jira_fictifs.csv
+FICHIER_TICKETS=../donnees/csv_fictif/tickets_jira_fictifs.csv
 ```
 
 ## Tests et recette
 
 - **Tests automatisés** : 42 tests `pytest` (moteur, API, outils du copilote avec un faux LLM).
-  Depuis `code_version_finalisee/` : `python3 -m pytest -q`.
+  Depuis `copilote-run/` : `python3 -m pytest -q`.
 - **Recette du 7 décembre 2026** : 27 cas de test reliés aux exigences F1 à F8 et C1 à C5
   du cahier des charges. 23 réussis, 2 partiels, 0 échoué, 2 non testés.
 
@@ -65,7 +59,7 @@ Le détail est dans le cahier de tests et de validation, livré avec la soutenan
 
 ## Activer le copilote (LLM)
 
-Dans `code_version_finalisee/`, copier `.env.example` en `.env` puis compléter :
+Dans `copilote-run/`, copier `.env.example` en `.env` puis compléter :
 
 ```
 AZURE_OPENAI_ENDPOINT=<adresse de la passerelle fournie par Sopra Steria>
@@ -73,7 +67,7 @@ AZURE_OPENAI_KEY=<clé fournie par Sopra Steria>
 AZURE_OPENAI_DEPLOYMENT=gpt-6-luna
 ```
 
-Redémarrer l'application. Le fichier `.env` est ignoré par Git (`code_version_finalisee/.gitignore`) :
+Redémarrer l'application. Les fichiers `.env` sont ignorés par Git (`.gitignore` à la racine) :
 la clé ne doit jamais être versionnée.
 
 ## Équipe

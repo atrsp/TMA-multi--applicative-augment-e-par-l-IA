@@ -1,8 +1,8 @@
 # Copilote RUN — guide d'utilisation et de prise en main
 
 Ce guide s'adresse à l'équipe RUN. Il explique comment se servir de l'application au
-quotidien, sans connaissance technique. Une vidéo de 7 minutes reprend le même parcours :
-[tutoriel_copilote_run.mp4](tutoriel_copilote_run.mp4).
+quotidien, sans connaissance technique. Une vidéo de 7 minutes, fournie à part, reprend
+le même parcours.
 
 ## 1. L'essentiel en une minute
 

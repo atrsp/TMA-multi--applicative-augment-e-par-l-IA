@@ -14,14 +14,15 @@ Trois règles structurent tout le code :
 
 ## Installation
 
-Python 3.11 ou plus récent. Depuis le dossier `code_version_finalisee/` :
+Python 3.11 ou plus récent. Depuis le dossier `copilote-run/` :
 
 ```bash
 python3 -m venv .venv
 ```
 
 ```bash
-source .venv/bin/activate
+source .venv/bin/activate        # macOS / Linux
+.venv\Scripts\activate           # Windows
 ```
 
 ```bash
@@ -37,7 +38,7 @@ uvicorn app.main:app
 ```
 
 Puis ouvrir <http://localhost:8000>. Sans fichier `.env`, l'application démarre en **mode
-démonstration** (tickets de `../tma-data/data/tickets.json`), sans identifiant et sans LLM.
+démonstration** (tickets de `../donnees/demo/tickets.json`), sans identifiant et sans LLM.
 La première analyse prend une quinzaine de secondes ; les suivantes moins d'une seconde.
 
 ## Tests
@@ -149,6 +150,14 @@ data/                  tma.sqlite + cache des embeddings (créés au lancement)
    retour = effort ÷ heures évitées par semaine. L'effort est saisi par l'équipe sur le plan
    d'action ; à défaut, une hypothèse réglable (40 h) s'applique et est signalée comme telle.
 7. **Nouveau ticket** : ressemblance (cosinus) avec le centre de chaque groupe, seuil 0,6.
+
+### Tableau de bord : des chiffres constatés
+
+Le haut du tableau de bord n'affiche que des chiffres vérifiables, chacun marqué « Jira » ou
+« calculé » : volume de la semaine comparé à la médiane des 8 semaines précédentes, charge
+restante (temps restant Jira des tickets en cours), part des tickets récurrents, et nouveaux
+sujets (tickets de la semaine sans problème connu). Le gain et le ROI, qui reposent sur des
+hypothèses, sont présentés à part, dans la page « Gain estimé ».
 
 ### Nom et description des problèmes
 

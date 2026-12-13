@@ -1,4 +1,15 @@
+# Secrets : aucun fichier .env ne doit être poussé (seul le modèle .env.example l'est)
+.env
+.env.*
+!.env.example
+
+# Environnement Python et fichiers générés
 .venv/
 __pycache__/
-.env
+*.pyc
+.pytest_cache/
 .DS_Store
+
+# Données locales de l'application : base SQLite, cache des embeddings, journaux
+copilote-run/data/*
+!copilote-run/data/.gitkeep
