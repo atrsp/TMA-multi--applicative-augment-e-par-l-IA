@@ -30,19 +30,24 @@ copilote conversationnel, des plans d'action que l'équipe RUN valide.
 
 ## Démarrage
 
-L'installation et le lancement sont décrits dans le [README de l'application](copilote-run/README.md#installation).
-Sans configuration, l'application démarre sur le jeu de démonstration.
+Python 3.11 ou plus récent (3.12 conseillé). Depuis la racine du dépôt :
 
-Pour analyser le CSV de test, mettre dans `copilote-run/.env` :
+```bash
+cd copilote-run
+python3 -m venv .venv
+source .venv/bin/activate          # Windows : .venv\Scripts\activate
+pip install -r requirements.txt
+python3 -m uvicorn app.main:app
+```
 
-```
-SOURCE=fichier
-FICHIER_TICKETS=../donnees/csv_fictif/tickets_jira_fictifs.csv
-```
+Puis ouvrir <http://localhost:8000>. Sans configuration, l'application démarre sur le jeu de
+démonstration, sans LLM : tout fonctionne sauf le chat. Au premier lancement, le modèle
+d'embeddings (environ 470 Mo) est téléchargé une fois. Détails et configuration : voir le
+[README de l'application](copilote-run/README.md#installation).
 
 ## Tests et recette
 
-- **Tests automatisés** : 42 tests `pytest` (moteur, API, outils du copilote avec un faux LLM).
+- **Tests automatisés** : 43 tests `pytest` (moteur, API, outils du copilote avec un faux LLM).
   Depuis `copilote-run/` : `python3 -m pytest -q`.
 - **Recette du 7 décembre 2026** : 27 cas de test reliés aux exigences F1 à F8 et C1 à C5
   du cahier des charges. 23 réussis, 2 partiels, 0 échoué, 2 non testés.
@@ -72,10 +77,10 @@ la clé ne doit jamais être versionnée.
 
 ## Équipe
 
-<!-- À valider par l'équipe : rôles repris du cahier des charges -->
-- Quentin Thibaux — import des tickets (F1), documents du projet
+
+- Quentin Thibaux — copilote et justification des réponses (F6, F7), documents du projet
 - Skander Amor — jeu de tickets, classement et regroupement (F2, F3)
-- Zainab Ramsis — récurrences et indicateurs (F4, F5), application finale
-- Malak Milib — copilote et justification des réponses (F6, F7), lien avec le client
-- Nathan Lunven — performances et intégration (F8)
+- Zainab Ramsis — récurrences et indicateurs (F4, F5), interface et tableau de bord, application finale
+- Malak Milib — import des tickets (F1), lien avec le client
+- Nathan Lunven — performances et intégration (F8), chatbot
 - Ana Tereza Pereira — jeu de tickets, coordination et tests

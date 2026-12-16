@@ -47,8 +47,8 @@ La première analyse prend une quinzaine de secondes ; les suivantes moins d'une
 pytest
 ```
 
-42 tests : moteur (pic du batch en semaine 9, ticket hors sujet classé « nouveau », groupes
-recopiés, cache, semaine au choix, petit fichier), API, ROI d'un plan rejeté, outils et boucle
+43 tests : moteur (pic du batch en semaine 9, ticket hors sujet classé « nouveau », groupes
+recopiés, cache, semaine au choix, petit fichier), API, ROI d'un plan rejeté, problème n° 1 de la semaine, outils et boucle
 d'agent (avec un faux LLM : aucun appel réseau).
 
 ## Configuration

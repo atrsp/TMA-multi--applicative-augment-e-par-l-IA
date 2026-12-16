@@ -155,10 +155,11 @@ def semaine_en_chiffres(m, groupes_par_id):
     nouveaux = [t for t in de_la_semaine
                 if not verdict_lisible(t["meilleur_groupe"], t["score"], seuil, groupes_par_id)["connu"]]
 
-    # Problème qui a consommé le plus d'heures cette semaine.
+    # Problème récurrent qui a consommé le plus d'heures cette semaine
+    # (les groupes « à vérifier » sont exclus, comme pour les heures récurrentes).
     par_groupe = {}
     for t in de_la_semaine:
-        if t["groupe"] in groupes_par_id:
+        if groupes_par_id.get(t["groupe"], {}).get("statut") == "recurrent":
             cumul = par_groupe.setdefault(t["groupe"], [0.0, 0])
             cumul[0] += t["heures"] or 0
             cumul[1] += 1

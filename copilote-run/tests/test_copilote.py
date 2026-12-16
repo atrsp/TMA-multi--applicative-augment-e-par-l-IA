@@ -297,3 +297,9 @@ def test_plan_rejete_ne_fixe_plus_l_effort(client):
     ligne = next(l for l in client.get("/api/gain").json()["problemes"] if l["id"] == probleme["id"])
     assert ligne["roi"]["effort_origine"] == "defaut"
     
+
+def test_probleme_principal_est_un_probleme_recurrent(client):
+    """L'encart « problème n° 1 de la semaine » ne doit jamais afficher un groupe à vérifier."""
+    principal = client.get("/api/tableau-de-bord").json()["indicateurs"]["semaine"]["probleme_principal"]
+    recurrents = {p["id"] for p in client.get("/api/problemes").json()["recurrents"]}
+    assert principal is None or principal["id"] in recurrents
