@@ -84,3 +84,21 @@ la clé ne doit jamais être versionnée.
 - Malak Milib — import des tickets (F1), lien avec le client
 - Nathan Lunven — performances et intégration (F8), chatbot
 - Ana Tereza Pereira — jeu de tickets, coordination et tests
+
+## Licences et maintenance
+
+Ce projet a été réalisé par Malak MILIB, Quentin THIBAUX, Skander AMOR, Nathan LUNVEN, Ana Tereza RIBEIRO SOARES PEREIRA et Zainab RAMSIS, étudiants de IMT Atlantique, dans le cadre du projet commande d'entreprise pour Sopra Steria. Les membres de l'équipe sont les titulaires des droits sur l'ensemble des livrables.
+
+### Ce que couvre chaque licence
+
+| Livrable | Licence | Fichier / mention |
+|---|---|---|
+| Code source (ce dépôt Git) | MIT | `LICENSE` |
+| Guide d'utilisation | Licence Ouverte 2.0 (Etalab) | `LICENSE-DOCS` + mention en première page du guide |
+| Enregistrement de la présentation | Licence Ouverte 2.0 (Etalab), avec réserves sur l'image et la voix des personnes | `LICENSE-VIDEO` + mention dans la description ou au début de la vidéo |
+
+Ces deux licences permettent à Sopra Steria d'utiliser, de modifier, d'adapter et de rediffuser librement le code, le guide et la vidéo selon ses besoins, à condition de mentionner les auteurs.
+
+### Maintenance
+
+Les livrables sont fournis en l'état, sans garantie. L'équipe de développement n'assure ni la maintenance, ni le support, ni les évolutions du logiciel après la livraison. Toute modification ou adaptation ultérieure relève de Sopra Steria.
